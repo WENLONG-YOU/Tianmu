@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="天目启航量子计算科研训练的每周任务、实验验收和周报看板。">
+  <title>天目启航 · 科研训练看板</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="plan.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#tasks"><span class="mark" aria-hidden="true">天</span><span>天目启航<small>科研训练看板</small></span></a>
+      <nav aria-label="看板导航">
+        <a href="#tasks" data-view="tasks">周任务</a>
+        <a href="#plan" data-view="plan">24 周路线</a>
+        <a href="#review" data-view="review">导师汇总</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell" id="main">
+    <section id="tasks">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">2026 年 12 月 7 日 — 13 日</p>
+          <h1>用同一条线路，<br>做两种噪声实验</h1>
+          <p>从两比特横场 Ising 线路做起。噪声建模组用测量数据估计噪声，误差缓解组检验能否把测量值拉回理想参考值。</p>
+        </div>
+        <div class="hero-art" aria-label="实验顺序示意：两比特 Ising 线路经过噪声模拟，再测量第一个比特的 X 期望值" role="img">
+          <div class="art-heading">共同实验线路 <span>N = 2</span></div>
+          <div class="circuit" aria-hidden="true">
+            <span class="wire-label top-label">q₁</span><span class="wire-label bottom-label">q₂</span>
+            <div class="wire top"></div><div class="wire bottom"></div>
+            <div class="gate init top-gate">初态</div><div class="gate init bottom-gate">初态</div>
+            <div class="gate coupling">Ising</div><div class="gate noise">噪声</div>
+            <div class="gate measure">X₁</div>
+          </div>
+          <p>开放边界 · J = 1 · 两比特复跑通过后扩到四比特</p>
+        </div>
+      </div>
+      <div class="workspace">
+        <div>
+          <div class="section-head">
+            <div><p class="eyebrow">每周实验</p><h2>任务清单</h2></div>
+            <label class="week-field">查看周次<select id="task-week"></select></label>
+          </div>
+          <div class="filters" id="task-filters" aria-label="查看研究方向">
+            <button type="button" data-track="all" aria-pressed="true">全部任务</button>
+            <button type="button" data-track="noise" aria-pressed="false">噪声建模</button>
+            <button type="button" data-track="mitigation" aria-pressed="false">误差缓解</button>
+          </div>
+          <div class="task-list" id="task-list"></div>
+        </div>
+        <aside class="sidebar" aria-label="进度与参考资料">
+          <section class="panel progress-panel">
+            <h2>本机勾选进度</h2>
+            <div class="progress-value"><strong id="done-value">0</strong><span id="done-total"> / 0 项</span></div>
+            <progress id="progress" value="0" max="1" aria-label="当前任务完成进度"></progress>
+            <p class="muted" id="progress-caption">勾选记录保存在此浏览器。</p>
+            <button type="button" class="primary" id="open-report">填写并导出周报</button>
+            <p class="small muted">组内复跑后，由负责人把周报发给导师。</p>
+          </section>
+          <section class="panel team-panel">
+            <h2>本届负责人</h2>
+            <div class="people"><span>褚美仪</span><span>黄禹恺</span></div>
+            <p class="small muted">两组按研究方向查看任务，共用线路和原始数据格式。</p>
+          </section>
+          <details class="panel info-panel" open>
+            <summary>截至 12 月 7 日</summary>
+            <p>任务书已明确方向和共同模型。本届周报、可运行代码及原始数据待确认。</p>
+            <p>已做过的步骤，交原代码、运行命令和原始结果。另一位同学复跑通过后可进入下一步。</p>
+            <p class="small muted">校内参考材料由导师提供，包括 Liu、You 稿件和往届 S-ZNE 报告。</p>
+          </details>
+          <details class="panel info-panel">
+            <summary>公开教程与论文</summary>
+            <ul class="resources" id="resources"></ul>
+          </details>
+        </aside>
+      </div>
+    </section>
+    <section id="plan" hidden>
+      <div class="page-heading"><p class="eyebrow">六个月科研训练</p><h1>24 周训练路线</h1><p>按顺序补齐基础，学期安排可调整周次。每周建议投入 6–8 小时。</p></div>
+      <div class="milestones" aria-label="阶段验收">
+        <div><span>第 4 周</span><strong>可独立复跑</strong></div><div><span>第 8 周</span><strong>跑通含噪基线</strong></div>
+        <div><span>第 16 周</span><strong>完成独立方法与对照</strong></div><div><span>第 24 周</span><strong>复现、交接与答辩</strong></div>
+      </div>
+      <div class="panel plan-panel" id="plan-list"></div>
+      <p class="plan-footer">结题后，可从噪声变化下的模型稳定性等问题中选择一个方向继续做大创；挑战杯可用共同的四比特线路展示从噪声估计到观测量修正的完整过程。</p>
+    </section>
+    <section id="review" hidden>
+      <div class="page-heading"><p class="eyebrow">周报与复跑证据</p><h1>导师汇总</h1><p>导入组长发来的周报文件，按周查看两个方向的完成项、实验产物和卡点。每组每周保留最新一份。</p></div>
+      <div class="panel review-controls">
+        <label class="week-field">汇总周次<select id="review-week"></select></label>
+        <button type="button" class="primary" id="choose-files">导入周报 JSON</button>
+        <input type="file" id="report-files" accept=".json,application/json" multiple hidden>
+        <span class="small muted">汇总仅保存在当前浏览器。</span>
+      </div>
+      <p id="import-status" class="status" role="status"></p>
+      <div class="review-grid" id="review-grid"></div>
+    </section>
+    <noscript><p class="panel">请开启 JavaScript 以查看和勾选每周任务。</p></noscript>
+  </main>
+  <footer class="shell footer"><span>天目启航 · 量子计算科研训练</span><a href="https://github.com/WENLONG-YOU/" target="_blank" rel="noopener noreferrer">导师 GitHub</a></footer>
+  <dialog id="report-dialog" aria-labelledby="report-heading">
+    <form id="report-form">
+      <div class="dialog-heading"><div><p class="eyebrow" id="report-week-label"></p><h2 id="report-heading">填写周报</h2></div><button type="button" class="close" id="close-report" aria-label="关闭周报">×</button></div>
+      <label>研究方向<select id="report-track"><option value="noise">噪声建模</option><option value="mitigation">误差缓解</option></select></label>
+      <p id="report-count" class="small muted"></p>
+      <label>实验产物与复跑证据<textarea id="evidence" rows="3" maxlength="1500" placeholder="代码位置、运行命令、CSV / 图、复跑情况"></textarea></label>
+      <label>本周记录与卡点<textarea id="notes" rows="3" maxlength="1500" placeholder="做了什么、结果如何。遇到报错时附运行命令和完整报错的位置。"></textarea></label>
+      <label>下周计划<textarea id="next-steps" rows="2" maxlength="1000" placeholder="准备继续做哪一步"></textarea></label>
+      <p class="small muted">按组提交。勾选和草稿留在本机，导出后请把 JSON 和实验产物通过组内渠道交给导师。</p>
+      <div class="dialog-actions"><button type="button" id="copy-report" class="secondary">复制周报文字</button><button class="primary" type="submit">导出周报 JSON</button></div>
+      <p id="report-status" class="status" role="status"></p>
+    </form>
+  </dialog>
+</body>
+</html>

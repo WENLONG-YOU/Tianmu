@@ -1,0 +1,434 @@
+"use strict";
+
+const bulletin = "2026-12-07";
+const directions = { noise: "噪声建模", mitigation: "误差缓解" };
+const resources = {
+  python: ["Python 入门", "https://docs.python.org/3/tutorial/index.html"],
+  aer: ["Qiskit Aer 噪声建模教程", "https://qiskit.github.io/qiskit-aer/tutorials/3_building_noise_models.html"],
+  scaling: ["Mitiq 门折叠教程", "https://mitiq.readthedocs.io/en/stable/examples/scaling.html"],
+  ising: ["Mitiq Ising Notebook 示例", "https://mitiq.readthedocs.io/en/stable/examples/quantum_simulation_1d_ising.html"],
+  ji: ["Ji 等：数据高效的量子噪声建模", "https://arxiv.org/abs/2509.12933"],
+  daem: ["Liao 等：数据增强误差缓解论文", "https://pmc.ncbi.nlm.nih.gov/articles/PMC11742722/"],
+  mlp: ["scikit-learn MLP 回归示例与文档", "https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html"],
+};
+
+const currentTasks = [
+  {
+    id: "basis", track: "common", title: "约定共同的两比特 Ising 线路",
+    work: "统一开放边界、J = 1、初态、门顺序和测量基。两组计算同一条无噪声线路的 ⟨X₁⟩，留作后续比较的参考值。",
+    deliver: "共享线路文件或线路图，以及一个可复跑的无噪声参考结果。",
+    accept: "两组使用相同参数及量子比特编号，并得到一致的 ⟨X₁⟩。",
+    help: "先固定一套角度，记录基变换和比特顺序。复跑通过后再扩到四比特。",
+  },
+  {
+    id: "calibrate", track: "noise", title: "用两条校准线路观察噪声",
+    work: "用 Qiskit Aer 制备 |1⟩ 测 Z、制备 |+⟩ 测 X。依次运行无噪声、仅能量弛豫、仅相位噪声、两种噪声叠加。",
+    deliver: "2 条线路 × 4 种设置，共 8 条原始计数记录，每条 1024 shots。",
+    accept: "写明噪声通道插入的位置、参数和叠加顺序，解释两种测量各自对哪种噪声敏感。",
+    help: "先确认无噪声结果和测量基。再逐个加入噪声，保留模拟种子。",
+    links: ["aer"],
+  },
+  {
+    id: "blind", track: "noise", title: "盲测噪声参数，预测一条新线路",
+    work: "一位同学设置 3 对隐藏的弛豫与相位噪声参数，另一位用计数数据做网格搜索。揭晓后，把估计参数用于至少 1 条拟合时没见过的 Ising 线路。",
+    deliver: "表格列出 3 对真值、估计值及两个参数的绝对误差，并给出新线路的预测 ⟨X₁⟩、模拟测量值和差值。",
+    accept: "先固定估计再揭晓真值。把新线路和噪声配置交给误差缓解组。",
+    help: "用一对参数先走通生成、拟合和揭晓流程，确认脚本只读取计数数据。",
+    links: ["aer", "ji"],
+  },
+  {
+    id: "zne", track: "mitigation", title: "跑通普通 ZNE",
+    work: "先跑 Mitiq 折叠例子，再接入共同两比特线路。分别在折叠尺度 1、3、5 测 ⟨X₁⟩，拟合直线并外推到尺度 0，至少做 3 个线路参数点。",
+    deliver: "一张噪声尺度与测量值关系图及一份 CSV，含三种含噪结果、无噪声参考、外推值及缓解前后的绝对误差。",
+    accept: "参考值来自同一条无噪声线路，每个参数点的结果均可复现，并保留误差变大的情况。",
+    help: "先用一个参数点跑通。Ising 教程包含纵场项，接入共同模型时将其设为 0。",
+    links: ["scaling", "ising"],
+  },
+  {
+    id: "surrogate", track: "mitigation", title: "尝试 S-ZNE，准备一条辅助线路",
+    work: "普通 ZNE 跑通后，固定门结构、改变角度，用三角特征和岭回归预测三个尺度的含噪值，再做同样的外推。保留至少 3 个独立角度比较 ZNE 和 S-ZNE。",
+    deliver: "对照结果及训练、验证和预测的测量次数。若刚跑通普通 ZNE，本周先交 1 条辅助线路及其无噪声参考值。",
+    accept: "S-ZNE 的测试角度未参加训练。后续 DAEM 用辅助线路标签训练，在独立 Ising 线路上检验。",
+    help: "请导师指定往届 S-ZNE 报告对应章节。先做岭回归和一条可验证的辅助线路，再接入小网络。",
+    links: ["daem", "mlp"],
+  },
+  {
+    id: "handoff", track: "common", title: "交换实验数据并请同学复跑",
+    work: "共享 CSV，记录线路编号、外场、线路参数、噪声配置、折叠尺度、测量次数、种子和结果。约一位同学用你的命令复跑。",
+    deliver: "每组交可运行代码、原始数据、一张图和周报。说明实验结果、卡点及下周计划。",
+    accept: "同学可按命令复跑，并按同一无噪声线路值核对结果。",
+    help: "如果卡在安装或运行，先交环境版本、运行命令和完整报错。",
+  },
+];
+
+const weeks = [
+  [bulletin, "12 月 7 日–13 日"],
+  ...trainingPlan.noise.map((_, index) => [String(index + 1).padStart(2, "0"), `路线第 ${index + 1} 周`]),
+];
+const weekNames = Object.fromEntries(weeks);
+const storageKey = "tianmu-2026:v1";
+const $ = (id) => document.getElementById(id);
+let storageAvailable = true;
+let week = bulletin;
+let filter = "all";
+
+function loadState() {
+  const initial = { checked: {}, drafts: {}, reports: {} };
+  try {
+    const stored = JSON.parse(localStorage.getItem(storageKey) || "null");
+    return stored?.checked && stored?.drafts && stored?.reports ? stored : initial;
+  } catch {
+    storageAvailable = false;
+    return initial;
+  }
+}
+
+const state = loadState();
+
+function save() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(state));
+    storageAvailable = true;
+  } catch {
+    storageAvailable = false;
+  }
+}
+
+function node(tag, content, className) {
+  const result = document.createElement(tag);
+  if (content != null) result.textContent = content;
+  if (className) result.className = className;
+  return result;
+}
+
+function resourceList(keys) {
+  return keys.map((key) => {
+    const [label, url] = resources[key];
+    const item = node("li");
+    const link = node("a", label);
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    item.append(link);
+    return item;
+  });
+}
+
+function tasksFor(key) {
+  if (key === bulletin) return currentTasks;
+  const index = Number(key) - 1;
+  return [
+    ...Object.keys(directions).map((track) => ({
+      id: track, track, ...trainingPlan[track][index],
+    })),
+    {
+      id: "handoff", track: "common", title: "记录产物与下周计划",
+      work: "保存脚本或 Notebook、运行结果及依赖版本。写 50–150 字说明本周结果和问题，列出下周计划。",
+      deliver: "代码、原始输出或截图、实验记录和周报。",
+      accept: "一位同学能按记录的命令找到产物并复跑。",
+      help: "运行受阻时记下环境、命令和完整报错的位置。",
+    },
+  ];
+}
+
+function tasksForDirection(key, track) {
+  return tasksFor(key).filter((task) => task.track === track || task.track === "common");
+}
+
+function checked(key, task) {
+  return state.checked[key]?.[task.id] === true;
+}
+
+function detailList(fields) {
+  const list = node("dl");
+  fields.forEach(([label, value]) => list.append(node("dt", label), node("dd", value)));
+  return list;
+}
+
+function taskCard(task) {
+  const card = node("article", null, "task-card");
+  const header = node("div", null, "task-header");
+  const checkbox = node("input");
+  checkbox.type = "checkbox";
+  checkbox.checked = checked(week, task);
+  checkbox.setAttribute("aria-label", `标记完成：${task.title}`);
+  card.dataset.completed = checkbox.checked;
+  const label = node("label", null, "check-label");
+  label.append(checkbox, "完成");
+  const chip = node("span", directions[task.track] || "两组共用", `chip ${task.track}`);
+  header.append(chip, node("h3", task.title, "task-title"), label);
+  const details = node("details");
+  details.append(
+    node("summary", "交付与验收提示"),
+    detailList([["交付", task.deliver], ["验收", task.accept], ["卡住时", task.help]]),
+  );
+  if (task.links) {
+    const references = node("ul", null, "resources");
+    references.append(...resourceList(task.links));
+    details.append(references);
+  }
+  checkbox.addEventListener("change", () => {
+    state.checked[week] ??= {};
+    state.checked[week][task.id] = checkbox.checked;
+    card.dataset.completed = checkbox.checked;
+    save();
+    renderProgress();
+  });
+  card.append(header, node("p", task.work), details);
+  return card;
+}
+
+function visibleTasks() {
+  return filter === "all" ? tasksFor(week) : tasksForDirection(week, filter);
+}
+
+function renderProgress() {
+  const tasks = visibleTasks();
+  const count = tasks.filter((task) => checked(week, task)).length;
+  $("done-value").textContent = count;
+  $("done-total").textContent = `/ ${tasks.length} 项`;
+  $("progress").max = tasks.length;
+  $("progress").value = count;
+  $("progress-caption").textContent = storageAvailable
+    ? "显示当前清单，勾选保存在此浏览器。"
+    : "此浏览器无法保存记录，请及时导出周报。";
+}
+
+function renderTasks() {
+  $("task-week").value = week;
+  $("task-list").replaceChildren(...visibleTasks().map(taskCard));
+  renderProgress();
+}
+
+function renderPlan() {
+  const heading = node("div", null, "plan-week plan-legend");
+  heading.append(node("span", "周次"), node("span", "噪声建模"), node("span", "误差缓解"));
+  const rows = weeks.slice(1).map(([key, label], index) => {
+    const row = node("div", null, "plan-week");
+    const link = node("a", "查看任务");
+    link.href = `#tasks/${key}`;
+    link.setAttribute("aria-label", `查看${label}任务`);
+    row.append(node("span", `第 ${index + 1} 周`), node("span", trainingPlan.noise[index].title),
+      node("span", trainingPlan.mitigation[index].title), link);
+    return row;
+  });
+  $("plan-list").replaceChildren(heading, ...rows);
+}
+
+function route() {
+  const [requested, selected] = location.hash.slice(1).split("/");
+  const view = ["plan", "review"].includes(requested) ? requested : "tasks";
+  week = Object.hasOwn(weekNames, selected) ? selected : bulletin;
+  for (const link of document.querySelectorAll("nav [data-view]")) {
+    if (link.dataset.view === view) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  for (const id of ["tasks", "plan", "review"]) $(id).hidden = id !== view;
+  if (view === "tasks") renderTasks();
+  if (view === "review") {
+    $("review-week").value = week;
+    renderReview();
+  }
+}
+
+const reportFields = { evidence: "evidence", notes: "notes", nextSteps: "next-steps" };
+const reportLabels = { evidence: "实验产物与复跑证据", notes: "本周记录与卡点", nextSteps: "下周计划" };
+let reportWeek = bulletin;
+
+function loadDraft() {
+  const track = $("report-track").value;
+  const draft = state.drafts[`${reportWeek}/${track}`] || {};
+  const tasks = tasksForDirection(reportWeek, track);
+  const count = tasks.filter((task) => checked(reportWeek, task)).length;
+  $("report-count").textContent = `本组已勾选 ${count} / ${tasks.length} 项，含两组共用任务。`;
+  for (const [field, id] of Object.entries(reportFields)) $(id).value = draft[field] || "";
+  setStatus("report-status", "");
+}
+
+function getReport() {
+  const track = $("report-track").value;
+  return {
+    schema: 1,
+    week: reportWeek,
+    track,
+    completed: tasksForDirection(reportWeek, track).filter((task) => checked(reportWeek, task)).map(({ id }) => id),
+    ...Object.fromEntries(Object.entries(reportFields).map(([field, id]) => [field, $(id).value.trim()])),
+    exportedAt: new Date().toISOString(),
+  };
+}
+
+function setStatus(id, content, error = false) {
+  $(id).textContent = content;
+  $(id).dataset.error = error;
+}
+
+function downloadReport(event) {
+  event.preventDefault();
+  const report = getReport();
+  const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+  const objectUrl = URL.createObjectURL(blob);
+  const link = node("a");
+  link.href = objectUrl;
+  link.download = `Tianmu-${report.week}-${report.track}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  setStatus("report-status", "已生成周报文件，请把它交给导师。");
+}
+
+function reportText(report) {
+  const lines = tasksForDirection(report.week, report.track)
+    .map((task) => `- [${report.completed.includes(task.id) ? "x" : " "}] ${task.title}`);
+  return [
+    `天目启航 · ${weekNames[report.week]} · ${directions[report.track]}`,
+    ...lines,
+    ...Object.entries(reportLabels).flatMap(([field, label]) => ["", label, report[field] || "—"]),
+  ].join("\n");
+}
+
+async function copyReport() {
+  const report = reportText(getReport());
+  try {
+    await navigator.clipboard.writeText(report);
+    setStatus("report-status", "已复制周报文字，可粘贴到邮件。");
+  } catch {
+    const box = node("textarea");
+    box.value = report;
+    box.readOnly = true;
+    box.rows = 5;
+    box.setAttribute("aria-label", "请手动复制的周报文字");
+    const status = $("report-status");
+    setStatus("report-status", "请手动复制下方周报文字。");
+    status.append(box);
+    box.focus();
+    box.select();
+  }
+}
+
+function validateReport(record) {
+  if (!record || record.schema !== 1 || !Object.hasOwn(weekNames, record.week)
+    || !Object.hasOwn(directions, record.track) || !Array.isArray(record.completed)
+    || typeof record.exportedAt !== "string" || !Number.isFinite(Date.parse(record.exportedAt))) return null;
+
+  const fields = ["evidence", "notes", "nextSteps"];
+  if (fields.some((key) => typeof record[key] !== "string" || record[key].length > 1500)) return null;
+  const tasks = tasksForDirection(record.week, record.track);
+  if (record.completed.length > tasks.length
+    || new Set(record.completed).size !== record.completed.length
+    || record.completed.some((id) => !tasks.some((task) => task.id === id))) return null;
+
+  return {
+    schema: 1, week: record.week, track: record.track, completed: record.completed,
+    exportedAt: record.exportedAt,
+    ...Object.fromEntries(fields.map((key) => [key, record[key]])),
+  };
+}
+
+async function importReports(event) {
+  const files = [...event.target.files];
+  event.target.value = "";
+  if (!files.length) return;
+  let imported = 0;
+  let skipped = 0;
+  const rejected = [];
+  const importedWeeks = new Set();
+  for (const file of files) {
+    let report;
+    try {
+      if (file.size <= 25000) report = validateReport(JSON.parse(await file.text()));
+    } catch {
+      report = null;
+    }
+    if (!report) {
+      rejected.push(file.name);
+      continue;
+    }
+    const key = `${report.week}/${report.track}`;
+    const existing = state.reports[key];
+    if (existing && Date.parse(existing.exportedAt) >= Date.parse(report.exportedAt)) {
+      skipped += 1;
+      continue;
+    }
+    state.reports[key] = report;
+    imported += 1;
+    importedWeeks.add(report.week);
+  }
+  save();
+  const details = [`导入 ${imported} 份`];
+  if (skipped) details.push(`${skipped} 份重复或较早的周报已跳过`);
+  if (rejected.length) details.push(`无法导入 ${rejected.join("、")}`);
+  if (!storageAvailable) details.push("当前浏览器无法保存汇总，请保留原周报文件");
+  setStatus("import-status", details.join("。") + "。", rejected.length > 0 || !storageAvailable);
+  if (importedWeeks.size === 1 && location.hash.startsWith("#review")) {
+    const [selected] = importedWeeks;
+    location.hash = `review/${selected}`;
+  }
+  renderReview();
+}
+
+function renderReview() {
+  const key = $("review-week").value;
+  const panels = Object.entries(directions).map(([track, name]) => {
+    const panel = node("article", null, "panel review-card");
+    panel.append(node("h2", name));
+    const report = state.reports[`${key}/${track}`];
+    if (!report) {
+      panel.append(node("p", "尚未导入本组周报", "muted"));
+      return panel;
+    }
+    const tasks = tasksForDirection(key, track);
+    const list = node("ul");
+    list.append(...tasks.map((task) => node("li", `${report.completed.includes(task.id) ? "已勾选" : "待完成"} · ${task.title}`)));
+    const timestamp = new Intl.DateTimeFormat("zh-CN", {
+      dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Shanghai",
+    }).format(new Date(report.exportedAt));
+    panel.append(
+      node("p", `学生自报 ${report.completed.length} / ${tasks.length} 项 · ${timestamp} 导出`, "small muted"),
+      list, detailList(Object.entries(reportLabels).map(([field, label]) => [label, report[field] || "—"])),
+    );
+    return panel;
+  });
+  $("review-grid").replaceChildren(...panels);
+}
+
+for (const [key, label] of weeks) {
+  $("task-week").add(new Option(label, key));
+  $("review-week").add(new Option(label, key));
+}
+$("task-week").addEventListener("change", (event) => { location.hash = `tasks/${event.target.value}`; });
+$("review-week").addEventListener("change", (event) => { location.hash = `review/${event.target.value}`; });
+$("task-filters").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-track]");
+  if (!button) return;
+  filter = button.dataset.track;
+  for (const entry of $("task-filters").querySelectorAll("button")) {
+    entry.setAttribute("aria-pressed", entry === button);
+  }
+  renderTasks();
+});
+$("open-report").addEventListener("click", () => {
+  reportWeek = week;
+  $("report-week-label").textContent = weekNames[week];
+  if (Object.hasOwn(directions, filter)) $("report-track").value = filter;
+  loadDraft();
+  $("report-dialog").showModal();
+});
+$("close-report").addEventListener("click", () => $("report-dialog").close());
+$("report-track").addEventListener("change", loadDraft);
+$("report-form").addEventListener("input", (event) => {
+  if (!Object.values(reportFields).includes(event.target.id)) return;
+  const draft = getReport();
+  state.drafts[`${reportWeek}/${draft.track}`] =
+    Object.fromEntries(Object.keys(reportFields).map((key) => [key, draft[key]]));
+  save();
+  if (!storageAvailable) setStatus("report-status", "当前浏览器无法保存草稿，请先导出文件。", true);
+});
+$("report-form").addEventListener("submit", downloadReport);
+$("copy-report").addEventListener("click", copyReport);
+$("choose-files").addEventListener("click", () => $("report-files").click());
+$("report-files").addEventListener("change", importReports);
+$("resources").append(...resourceList(Object.keys(resources)));
+renderPlan();
+window.addEventListener("hashchange", route);
+route();
