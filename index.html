@@ -6,8 +6,8 @@
   <meta name="description" content="天目启航量子计算科研训练的每周任务、实验验收和周报看板。">
   <title>天目启航 · 科研训练看板</title>
   <link rel="stylesheet" href="styles.css?v=20261213-progress">
-  <script defer src="plan.js"></script>
-  <script defer src="app.js?v=20261213-progress"></script>
+  <script defer src="plan.js?v=20261213-schedule"></script>
+  <script defer src="app.js?v=20261213-schedule"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到主要内容</a>
@@ -24,7 +24,7 @@
   </header>
   <main class="shell" id="main">
     <section id="tasks">
-      <div class="hero">
+      <div class="hero" id="bulletin-hero">
         <div class="hero-copy">
           <p class="eyebrow">2026 年 12 月 7 日 — 13 日</p>
           <h1>用同一条线路，<br>做两种噪声实验</h1>
@@ -41,6 +41,10 @@
           </div>
           <p>开放边界 · J = 1 · 两比特复跑通过后扩到四比特</p>
         </div>
+      </div>
+      <div class="page-heading" id="weekly-heading" hidden>
+        <p class="eyebrow" id="weekly-date"></p>
+        <h1 id="weekly-title"></h1>
       </div>
       <div class="workspace">
         <div>
@@ -70,7 +74,7 @@
             <div class="people"><span>褚美仪</span><span>黄禹恺</span></div>
             <p class="small muted">两组按研究方向查看任务，共用线路和原始数据格式。</p>
           </section>
-          <details class="panel info-panel" open>
+          <details class="panel info-panel" id="bulletin-background" open>
             <summary>截至 12 月 7 日</summary>
             <p>任务书已明确方向和共同模型。本届周报、可运行代码及原始数据待确认。</p>
             <p>已做过的步骤，交原代码、运行命令和原始结果。另一位同学复跑通过后可进入下一步。</p>
@@ -93,10 +97,10 @@
       <div class="review-grid" id="public-grid"></div>
     </section>
     <section id="plan" hidden>
-      <div class="page-heading"><p class="eyebrow">六个月科研训练</p><h1>24 周训练路线</h1><p>按顺序补齐基础，学期安排可调整周次。每周建议投入 6–8 小时。</p></div>
+      <div class="page-heading"><p class="eyebrow">六个月科研训练</p><h1>24 周训练路线</h1><p>从第 2 周起，边做课题边学 Python。每周建议投入 6–8 小时，优先做出一份能复跑的实验结果。</p><p>可以用 AI 读代码、排查报错、写测试和解释论文。交付时附上实际运行命令、产物和人工核对记录。</p></div>
       <div class="milestones" aria-label="阶段验收">
-        <div><span>第 4 周</span><strong>可独立复跑</strong></div><div><span>第 8 周</span><strong>跑通含噪基线</strong></div>
-        <div><span>第 16 周</span><strong>完成独立方法与对照</strong></div><div><span>第 24 周</span><strong>复现、交接与答辩</strong></div>
+        <div><span>第 4 周</span><strong>两比特独立对照</strong></div><div><span>第 8 周</span><strong>四比特联合盲测</strong></div>
+        <div><span>第 16 周</span><strong>正式对照与证据包</strong></div><div><span>第 24 周</span><strong>复现、交接与答辩</strong></div>
       </div>
       <div class="panel plan-panel" id="plan-list"></div>
       <p class="plan-footer">结题后，可从噪声变化下的模型稳定性等问题中选择一个方向继续做大创；挑战杯可用共同的四比特线路展示从噪声估计到观测量修正的完整过程。</p>

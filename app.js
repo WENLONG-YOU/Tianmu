@@ -61,9 +61,30 @@ const currentTasks = [
   },
 ];
 
+const firstMonday = Date.parse(`${bulletin}T00:00:00+08:00`);
+const dayMs = 24 * 60 * 60 * 1000;
+const weekMs = 7 * dayMs;
+const weekDate = new Intl.DateTimeFormat("zh-CN", {
+  month: "long", day: "numeric", timeZone: "Asia/Shanghai",
+});
+const routeWeeks = trainingPlan.noise.map((_, index) => String(index + 1).padStart(2, "0"));
+const calendarWeeks = [bulletin, ...routeWeeks.slice(1)];
+
+function dateRange(index) {
+  const monday = firstMonday + index * weekMs;
+  return weekDate.formatRange(new Date(monday), new Date(monday + 6 * dayMs));
+}
+
+function currentWeekKey(now = Date.now()) {
+  const index = Math.floor((now - firstMonday) / weekMs);
+  return calendarWeeks[Math.min(calendarWeeks.length - 1, Math.max(0, index))];
+}
+
 const weeks = [
-  [bulletin, "12 月 7 日–13 日"],
-  ...trainingPlan.noise.map((_, index) => [String(index + 1).padStart(2, "0"), `路线第 ${index + 1} 周`]),
+  [bulletin, `第 1 周 · ${dateRange(0)}`],
+  ...routeWeeks.map((key, index) => [key, index === 0
+    ? "第 1 周 · 环境准备"
+    : `第 ${index + 1} 周 · ${dateRange(index)}`]),
 ];
 const weekNames = Object.fromEntries(weeks);
 const storageKey = "tianmu-2026:v1";
@@ -196,6 +217,14 @@ function renderProgress() {
 
 function renderTasks() {
   $("task-week").value = week;
+  $("bulletin-hero").hidden = week !== bulletin;
+  $("bulletin-background").hidden = week !== bulletin;
+  $("weekly-heading").hidden = week === bulletin;
+  if (week !== bulletin) {
+    const number = Number(week);
+    $("weekly-date").textContent = dateRange(number - 1);
+    $("weekly-title").textContent = number === 1 ? "第 1 周 · 环境准备" : `第 ${number} 周任务`;
+  }
   $("task-list").replaceChildren(...visibleTasks().map(taskCard));
   renderProgress();
 }
@@ -218,7 +247,7 @@ function renderPlan() {
 function route() {
   const [requested, selected] = location.hash.slice(1).split("/");
   const view = ["plan", "review", "progress"].includes(requested) ? requested : "tasks";
-  week = Object.hasOwn(weekNames, selected) ? selected : (view === "progress" ? newestPublishedWeek() : bulletin);
+  week = Object.hasOwn(weekNames, selected) ? selected : currentWeekKey();
   for (const link of document.querySelectorAll("nav [data-view]")) {
     if (link.dataset.view === view) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -430,21 +459,6 @@ async function readPublicProgress() {
   return normalizeProgress(await response.json());
 }
 
-function newestPublishedWeek() {
-  let newestWeek = bulletin;
-  let newestTimestamp = -Infinity;
-  for (const [key, groups] of Object.entries(published?.weeks || {})) {
-    for (const record of Object.values(groups)) {
-      const timestamp = Date.parse(record.updatedAt);
-      if (timestamp > newestTimestamp) {
-        newestTimestamp = timestamp;
-        newestWeek = key;
-      }
-    }
-  }
-  return newestWeek;
-}
-
 function renderPublicProgress() {
   $("public-week").value = week;
   document.querySelector("[data-week-link]").href = `#tasks/${week}`;
@@ -561,14 +575,16 @@ async function copyPublication() {
   }
 }
 
-for (const [key, label] of weeks) {
-  $("task-week").add(new Option(label, key));
-  $("review-week").add(new Option(label, key));
-  $("public-week").add(new Option(label, key));
+for (const [id, view] of [["task-week", "tasks"], ["review-week", "review"], ["public-week", "progress"]]) {
+  const select = $(id);
+  select.add(new Option("回到本周", ""));
+  for (const [key, label] of weeks) select.add(new Option(label, key));
+  select.addEventListener("change", () => {
+    const target = `#${view}${select.value ? `/${select.value}` : ""}`;
+    if (location.hash === target) route();
+    else location.hash = target;
+  });
 }
-$("task-week").addEventListener("change", (event) => { location.hash = `tasks/${event.target.value}`; });
-$("review-week").addEventListener("change", (event) => { location.hash = `review/${event.target.value}`; });
-$("public-week").addEventListener("change", (event) => { location.hash = `progress/${event.target.value}`; });
 $("publish-track").addEventListener("change", loadPublicationFields);
 $("use-imported").addEventListener("click", () => {
   const report = state.reports[`${$("review-week").value}/${$("publish-track").value}`];
