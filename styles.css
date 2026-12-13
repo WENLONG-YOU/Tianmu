@@ -100,9 +100,10 @@ progress { display: block; width: 100%; height: .65rem; accent-color: var(--gree
 progress::-webkit-progress-bar { background: #e3ede5; }
 progress::-webkit-progress-value { background: var(--green); border-radius: 1rem; }
 progress::-moz-progress-bar { background: var(--green); border-radius: 1rem; }
-.primary { display: inline-block; background: var(--green-dark); color: #fff; font-weight: 680; border-color: var(--green-dark); padding: .57rem .86rem; }
+.primary { display: inline-block; background: var(--green-dark); color: #fff; font-weight: 680; border: 1px solid var(--green-dark); border-radius: .55rem; padding: .57rem .86rem; text-decoration: none; }
 .primary:hover { background: #1b624e; }
 .progress-panel .primary { width: 100%; margin: .9rem 0 .55rem; }
+.progress-link { display: inline-block; margin-top: .65rem; }
 .people { display: flex; gap: .65rem; flex-wrap: wrap; margin: .65rem 0 .45rem; }
 .people span { font-weight: 700; border-radius: .35rem; background: var(--soft); padding: .16rem .48rem; }
 .info-panel summary + p { margin-top: .55rem; }
@@ -127,6 +128,20 @@ progress::-moz-progress-bar { background: var(--green); border-radius: 1rem; }
 .review-card ul { padding-left: 1.35rem; }
 .review-card h2 { margin-bottom: .65rem; }
 .review-card dd { white-space: pre-wrap; }
+.progress-section-head { justify-content: flex-start; align-items: end; }
+.progress-section-head .secondary { text-decoration: none; border: 1px solid var(--line); border-radius: .55rem; white-space: nowrap; }
+.public-card-heading { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: .55rem; margin-bottom: .6rem; }
+.public-tasks { list-style: none; margin: 1rem 0 0; padding: 0; }
+.public-tasks li { display: flex; gap: .65rem; align-items: baseline; padding: .5rem 0; border-top: 1px solid var(--line); }
+.task-state { flex: 0 0 4rem; font-size: .875rem; color: var(--muted); }
+.task-state-done { color: var(--green-dark); font-weight: 750; }
+.publisher { margin-top: 1rem; }
+.publisher h2 { margin-bottom: .5rem; }
+.publisher .review-controls { margin-top: .85rem; }
+.publisher-tasks { margin: .85rem 0; border: 1px solid var(--line); border-radius: .6rem; padding: .55rem .8rem; }
+.publisher-tasks legend { padding: 0 .25rem; font-weight: 700; }
+#publication-result { margin-top: 1rem; }
+#publication-result > p { margin-top: .65rem; }
 .status { color: var(--green-dark); min-height: 1.5em; font-size: .875rem; margin: .35rem 0; }
 .status[data-error="true"] { color: #9a2828; }
 dialog { width: min(100% - 1.5rem, 600px); max-height: calc(100% - 2rem); border: 1px solid var(--line); border-radius: .9rem; color: var(--ink); padding: 1.15rem; }
@@ -152,6 +167,7 @@ textarea { width: 100%; padding: .55rem .65rem; resize: vertical; font-weight: 4
 @media (max-width: 405px) {
   .header-inner { align-items: flex-start; flex-direction: column; gap: .35rem; padding-block: .65rem; }
   nav a { padding: .4rem .6rem; }
+  nav { flex-wrap: wrap; }
   .hero { padding: 1rem; }
   .hero-art, .panel, .task-card { padding: .85rem; }
   .section-head { align-items: end; }

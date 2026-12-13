@@ -16,6 +16,7 @@
       <a class="brand" href="#tasks"><span class="mark" aria-hidden="true">天</span><span>天目启航<small>科研训练看板</small></span></a>
       <nav aria-label="看板导航">
         <a href="#tasks" data-view="tasks">周任务</a>
+        <a href="#progress" data-view="progress">团队进展</a>
         <a href="#plan" data-view="plan">24 周路线</a>
         <a href="#review" data-view="review">导师汇总</a>
       </nav>
@@ -58,10 +59,11 @@
           <section class="panel progress-panel">
             <h2>本机勾选进度</h2>
             <div class="progress-value"><strong id="done-value">0</strong><span id="done-total"> / 0 项</span></div>
-            <progress id="progress" value="0" max="1" aria-label="当前任务完成进度"></progress>
+            <progress id="personal-progress" value="0" max="1" aria-label="当前任务完成进度"></progress>
             <p class="muted" id="progress-caption">勾选记录保存在此浏览器。</p>
-            <button type="button" class="primary" id="open-report">填写并导出周报</button>
-            <p class="small muted">组内复跑后，由负责人把周报发给导师。</p>
+            <button type="button" class="primary" id="open-report">填写并提交周报</button>
+            <p class="small muted"><strong>每周日提交。</strong> 组内复跑后，由负责人通过表单提交或发邮件给导师。</p>
+            <a class="small progress-link" href="#progress">查看两组公开进展</a>
           </section>
           <section class="panel team-panel">
             <h2>本届负责人</h2>
@@ -80,6 +82,15 @@
           </details>
         </aside>
       </div>
+    </section>
+    <section id="progress" hidden>
+      <div class="page-heading"><p class="eyebrow">按周查看两组进度</p><h1>团队进展</h1><p>导师收到周报后发布完成情况。已核验表示导师已检查这份进展。</p></div>
+      <div class="section-head progress-section-head">
+        <label class="week-field">查看周次<select id="public-week"></select></label>
+        <a class="secondary" data-week-link="tasks" href="#tasks">查看该周任务</a>
+      </div>
+      <p id="public-status" class="status" role="status"></p>
+      <div class="review-grid" id="public-grid"></div>
     </section>
     <section id="plan" hidden>
       <div class="page-heading"><p class="eyebrow">六个月科研训练</p><h1>24 周训练路线</h1><p>按顺序补齐基础，学期安排可调整周次。每周建议投入 6–8 小时。</p></div>
@@ -100,10 +111,30 @@
       </div>
       <p id="import-status" class="status" role="status"></p>
       <div class="review-grid" id="review-grid"></div>
+      <section class="panel publisher" aria-labelledby="publisher-title">
+        <h2 id="publisher-title">发布团队进展</h2>
+        <p class="muted">依据邮件或金数据周报勾选完成项，也可载入已导入的周报。公开页只展示课题方向、完成项和核验状态。</p>
+        <div class="review-controls">
+          <label>发布方向<select id="publish-track"><option value="noise">噪声建模</option><option value="mitigation">误差缓解</option></select></label>
+          <label>核验状态<select id="publish-stage"><option value="received">已收周报</option><option value="verified">已核验</option></select></label>
+          <button type="button" class="secondary" id="use-imported">载入已导入周报</button>
+        </div>
+        <fieldset class="publisher-tasks"><legend id="publish-week-label">本周完成项</legend><div id="publish-task-list"></div></fieldset>
+        <button type="button" class="primary" id="prepare-publication">更新发布稿</button>
+        <div id="publication-result" hidden>
+          <label>公开进展文件<textarea id="publication-json" readonly rows="7" spellcheck="false"></textarea></label>
+          <div class="review-controls">
+            <button type="button" class="secondary" id="copy-publication">复制发布稿</button>
+            <a class="primary" id="edit-publication" href="https://github.com/WENLONG-YOU/Tianmu/edit/main/progress.json" target="_blank" rel="noopener noreferrer">在 GitHub 提交更新</a>
+          </div>
+          <p class="small muted">复制发布稿后，用 GitHub 仓库维护账号打开提交页，将文件内容替换为发布稿并提交。Pages 部署完成后，学生可在线查看。</p>
+        </div>
+        <p id="publication-status" class="status" role="status"></p>
+      </section>
     </section>
     <noscript><p class="panel">请开启 JavaScript 以查看和勾选每周任务。</p></noscript>
   </main>
-  <footer class="shell footer"><span>天目启航 · 量子计算科研训练</span><a href="https://github.com/WENLONG-YOU/" target="_blank" rel="noopener noreferrer">导师 GitHub</a></footer>
+  <footer class="shell footer"><span>天目启航 · 量子计算科研训练</span><a href="https://gitee.com/WENLONG-YOU/tianmu" target="_blank" rel="noopener noreferrer">Gitee 代码仓库</a></footer>
   <dialog id="report-dialog" aria-labelledby="report-heading">
     <form id="report-form">
       <div class="dialog-heading"><div><p class="eyebrow" id="report-week-label"></p><h2 id="report-heading">填写周报</h2></div><button type="button" class="close" id="close-report" aria-label="关闭周报">×</button></div>
@@ -112,8 +143,8 @@
       <label>实验产物与复跑证据<textarea id="evidence" rows="3" maxlength="1500" placeholder="代码位置、运行命令、CSV / 图、复跑情况"></textarea></label>
       <label>本周记录与卡点<textarea id="notes" rows="3" maxlength="1500" placeholder="做了什么、结果如何。遇到报错时附运行命令和完整报错的位置。"></textarea></label>
       <label>下周计划<textarea id="next-steps" rows="2" maxlength="1000" placeholder="准备继续做哪一步"></textarea></label>
-      <p class="small muted">按组提交。勾选和草稿留在本机，导出后请把 JSON 和实验产物通过组内渠道交给导师。</p>
-      <div class="dialog-actions"><button type="button" id="copy-report" class="secondary">复制周报文字</button><button class="primary" type="submit">导出周报 JSON</button></div>
+      <p class="small muted">每周日由负责人按组提交。可把正文粘贴到表单，或用导师私下提供的邮箱发送。周报 JSON 和实验产物可作为附件。</p>
+      <div class="dialog-actions"><button type="button" id="copy-report" class="secondary">复制周报文字</button><button class="secondary" type="submit">导出周报 JSON</button><a class="primary" id="submit-report" href="https://6tco4rbw.jsjform.com/f/SyntIn" target="_blank" rel="noopener noreferrer">打开提交表单</a></div>
       <p id="report-status" class="status" role="status"></p>
     </form>
   </dialog>

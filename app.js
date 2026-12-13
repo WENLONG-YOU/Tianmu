@@ -187,8 +187,8 @@ function renderProgress() {
   const count = tasks.filter((task) => checked(week, task)).length;
   $("done-value").textContent = count;
   $("done-total").textContent = `/ ${tasks.length} 项`;
-  $("progress").max = tasks.length;
-  $("progress").value = count;
+  $("personal-progress").max = tasks.length;
+  $("personal-progress").value = count;
   $("progress-caption").textContent = storageAvailable
     ? "显示当前清单，勾选保存在此浏览器。"
     : "此浏览器无法保存记录，请及时导出周报。";
@@ -217,17 +217,19 @@ function renderPlan() {
 
 function route() {
   const [requested, selected] = location.hash.slice(1).split("/");
-  const view = ["plan", "review"].includes(requested) ? requested : "tasks";
-  week = Object.hasOwn(weekNames, selected) ? selected : bulletin;
+  const view = ["plan", "review", "progress"].includes(requested) ? requested : "tasks";
+  week = Object.hasOwn(weekNames, selected) ? selected : (view === "progress" ? newestPublishedWeek() : bulletin);
   for (const link of document.querySelectorAll("nav [data-view]")) {
     if (link.dataset.view === view) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  for (const id of ["tasks", "plan", "review"]) $(id).hidden = id !== view;
+  for (const id of ["tasks", "plan", "review", "progress"]) $(id).hidden = id !== view;
   if (view === "tasks") renderTasks();
+  if (view === "progress") renderPublicProgress();
   if (view === "review") {
     $("review-week").value = week;
     renderReview();
+    loadPublicationFields();
   }
 }
 
@@ -274,7 +276,7 @@ function downloadReport(event) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-  setStatus("report-status", "已生成周报文件，请把它交给导师。");
+  setStatus("report-status", "周报文件已生成，可和实验产物一起上传到提交表单。");
 }
 
 function reportText(report) {
@@ -291,7 +293,7 @@ async function copyReport() {
   const report = reportText(getReport());
   try {
     await navigator.clipboard.writeText(report);
-    setStatus("report-status", "已复制周报文字，可粘贴到邮件。");
+    setStatus("report-status", "已复制周报文字，可粘贴到提交表单。");
   } catch {
     const box = node("textarea");
     box.value = report;
@@ -390,14 +392,190 @@ function renderReview() {
     return panel;
   });
   $("review-grid").replaceChildren(...panels);
+  $("use-imported").disabled = !state.reports[`${key}/${$("publish-track").value}`];
+}
+
+const publicationStages = { received: "已收周报", verified: "已核验" };
+const publicationDate = new Intl.DateTimeFormat("zh-CN", {
+  dateStyle: "medium", timeZone: "Asia/Shanghai",
+});
+let published = null;
+let loadingPublication = true;
+const publicationEdits = new Map();
+
+function normalizeProgress(value) {
+  if (value?.schema !== 1 || !value.weeks || Array.isArray(value.weeks)
+    || typeof value.weeks !== "object") throw new Error("Invalid progress file");
+  const clean = { schema: 1, weeks: {} };
+  for (const [key, records] of Object.entries(value.weeks)) {
+    if (!Object.hasOwn(weekNames, key) || !records || typeof records !== "object") continue;
+    for (const track of Object.keys(directions)) {
+      const record = records[track];
+      if (!record || !Object.hasOwn(publicationStages, record.stage)
+        || !Array.isArray(record.completed) || typeof record.updatedAt !== "string"
+        || !Number.isFinite(Date.parse(record.updatedAt))) continue;
+      const completed = tasksForDirection(key, track).filter((task) => record.completed.includes(task.id));
+      clean.weeks[key] ??= {};
+      clean.weeks[key][track] = {
+        stage: record.stage, completed: completed.map((task) => task.id), updatedAt: record.updatedAt,
+      };
+    }
+  }
+  return clean;
+}
+
+async function readPublicProgress() {
+  const response = await fetch("progress.json", { cache: "no-store" });
+  if (!response.ok) throw new Error("Progress file unavailable");
+  return normalizeProgress(await response.json());
+}
+
+function newestPublishedWeek() {
+  let newestWeek = bulletin;
+  let newestTimestamp = -Infinity;
+  for (const [key, groups] of Object.entries(published?.weeks || {})) {
+    for (const record of Object.values(groups)) {
+      const timestamp = Date.parse(record.updatedAt);
+      if (timestamp > newestTimestamp) {
+        newestTimestamp = timestamp;
+        newestWeek = key;
+      }
+    }
+  }
+  return newestWeek;
+}
+
+function renderPublicProgress() {
+  $("public-week").value = week;
+  document.querySelector("[data-week-link]").href = `#tasks/${week}`;
+  setStatus("public-status", loadingPublication ? "正在读取公开进展。"
+    : published ? "" : "无法加载公开进展，请刷新页面后重试。", !loadingPublication && !published);
+  if (!published) {
+    $("public-grid").replaceChildren();
+    return;
+  }
+  const cards = Object.entries(directions).map(([track, label]) => {
+    const card = node("article", null, "panel public-card");
+    const header = node("div", null, "public-card-heading");
+    const record = published.weeks[week]?.[track];
+    header.append(node("h2", label), node("span", record ? publicationStages[record.stage] : "待导师发布", `chip ${track}`));
+    card.append(header);
+    const tasks = tasksForDirection(week, track);
+    if (record) {
+      const count = record.completed.length;
+      const score = node("div", null, "progress-value");
+      const indicator = node("progress");
+      indicator.max = tasks.length;
+      indicator.value = count;
+      indicator.setAttribute("aria-label", `${label}完成进度`);
+      score.append(node("strong", count), node("span", `/ ${tasks.length} 项`));
+      card.append(score, indicator, node("p", `更新于 ${publicationDate.format(new Date(record.updatedAt))}`, "small muted"));
+    } else {
+      card.append(node("p", "本周暂无公开记录。", "muted"));
+    }
+    const list = node("ul", null, "public-tasks");
+    for (const task of tasks) {
+      const isDone = record?.completed.includes(task.id);
+      const item = node("li");
+      const status = record ? (isDone ? (record.stage === "verified" ? "已核验" : "已报完成") : "待完成") : "待发布";
+      item.append(node("span", status, isDone ? "task-state task-state-done" : "task-state"), node("span", task.title));
+      list.append(item);
+    }
+    card.append(list);
+    return card;
+  });
+  $("public-grid").replaceChildren(...cards);
+}
+
+function showPublicationFields(completed, stage) {
+  const key = $("review-week").value;
+  const track = $("publish-track").value;
+  const rows = tasksForDirection(key, track).map((task) => {
+    const field = node("input");
+    field.type = "checkbox";
+    field.value = task.id;
+    field.checked = completed.includes(task.id);
+    const label = node("label", null, "check-label");
+    label.append(field, task.title);
+    return label;
+  });
+  $("publish-week-label").textContent = `${weekNames[key]}完成项`;
+  $("publish-stage").value = stage;
+  $("publish-task-list").replaceChildren(...rows);
+  $("use-imported").disabled = !state.reports[`${key}/${track}`];
+}
+
+function loadPublicationFields() {
+  const key = $("review-week").value;
+  const track = $("publish-track").value;
+  const record = publicationEdits.get(`${key}/${track}`) || published?.weeks[key]?.[track];
+  showPublicationFields(record?.completed || [], record?.stage || "received");
+}
+
+async function initializePublication() {
+  try {
+    published = await readPublicProgress();
+  } catch {
+    published = null;
+  }
+  loadingPublication = false;
+  if (!$("progress").hidden) route();
+  if (!$("review").hidden) loadPublicationFields();
+}
+
+async function preparePublication() {
+  const button = $("prepare-publication");
+  const key = $("review-week").value;
+  const track = $("publish-track").value;
+  const completed = [...$("publish-task-list").querySelectorAll("input:checked")].map((item) => item.value);
+  const stage = $("publish-stage").value;
+  const updatedAt = new Date().toISOString();
+  button.disabled = true;
+  try {
+    const latest = await readPublicProgress();
+    publicationEdits.set(`${key}/${track}`, { stage, completed, updatedAt });
+    for (const [entryKey, entry] of publicationEdits) {
+      const [entryWeek, entryTrack] = entryKey.split("/");
+      latest.weeks[entryWeek] ??= {};
+      latest.weeks[entryWeek][entryTrack] = entry;
+    }
+    $("publication-json").value = JSON.stringify(normalizeProgress(latest), null, 2) + "\n";
+    $("publication-result").hidden = false;
+    setStatus("publication-status", `发布稿包含 ${publicationEdits.size} 项本次更新，等待提交到 GitHub。`);
+  } catch {
+    setStatus("publication-status", "无法读取现有进展，暂未更新发布稿。请通过在线 GitHub Pages 再试。", true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function copyPublication() {
+  const draft = $("publication-json");
+  try {
+    await navigator.clipboard.writeText(draft.value);
+    setStatus("publication-status", "已复制发布稿，请在 GitHub 编辑页粘贴并提交。");
+  } catch {
+    draft.focus();
+    draft.select();
+    setStatus("publication-status", "已选中发布稿，请手动复制。");
+  }
 }
 
 for (const [key, label] of weeks) {
   $("task-week").add(new Option(label, key));
   $("review-week").add(new Option(label, key));
+  $("public-week").add(new Option(label, key));
 }
 $("task-week").addEventListener("change", (event) => { location.hash = `tasks/${event.target.value}`; });
 $("review-week").addEventListener("change", (event) => { location.hash = `review/${event.target.value}`; });
+$("public-week").addEventListener("change", (event) => { location.hash = `progress/${event.target.value}`; });
+$("publish-track").addEventListener("change", loadPublicationFields);
+$("use-imported").addEventListener("click", () => {
+  const report = state.reports[`${$("review-week").value}/${$("publish-track").value}`];
+  if (report) showPublicationFields(report.completed, "received");
+});
+$("prepare-publication").addEventListener("click", preparePublication);
+$("copy-publication").addEventListener("click", copyPublication);
 $("task-filters").addEventListener("click", (event) => {
   const button = event.target.closest("button[data-track]");
   if (!button) return;
@@ -426,9 +604,11 @@ $("report-form").addEventListener("input", (event) => {
 });
 $("report-form").addEventListener("submit", downloadReport);
 $("copy-report").addEventListener("click", copyReport);
+$("submit-report").addEventListener("click", copyReport);
 $("choose-files").addEventListener("click", () => $("report-files").click());
 $("report-files").addEventListener("change", importReports);
 $("resources").append(...resourceList(Object.keys(resources)));
 renderPlan();
 window.addEventListener("hashchange", route);
 route();
+initializePublication();
