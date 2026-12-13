@@ -166,6 +166,88 @@ function detailList(fields) {
   return list;
 }
 
+function renderExamplePreview(stem) {
+  const details = node("details", null, "example-preview");
+  const status = node("p", null, "small muted");
+  status.setAttribute("role", "status");
+  details.append(node("summary", "在线查看代码和数据"), status);
+  let requested = false;
+  details.addEventListener("toggle", async () => {
+    if (!details.open || requested) return;
+    requested = true;
+    status.textContent = "正在读取示例文件…";
+    try {
+      const files = await Promise.all(["py", "csv"].map(async (extension) => {
+        const name = `${stem}.${extension}`;
+        const response = await fetch(name);
+        if (!response.ok) throw new Error(`Cannot read ${name}`);
+        const preview = node("pre");
+        preview.tabIndex = 0;
+        preview.setAttribute("aria-label", name);
+        preview.append(node("code", await response.text()));
+        return [node("h5", name), preview];
+      }));
+      details.append(...files.flat());
+      status.hidden = true;
+    } catch {
+      requested = false;
+      status.textContent = "暂时无法读取。可以收起后再打开重试。";
+    }
+  });
+  return details;
+}
+
+function renderExample(example) {
+  const section = node("section", null, "task-example");
+  const steps = node("ol", null, "example-steps");
+  steps.append(...example.steps.map((step) => node("li", step)));
+
+  const downloads = node("div", null, "example-downloads");
+  for (const [extension, label] of [["py", "下载 Python 示例"], ["csv", "下载示例 CSV"]]) {
+    const link = node("a", label);
+    link.href = `${example.stem}.${extension}`;
+    link.download = `${example.stem}.${extension}`;
+    downloads.append(link);
+  }
+
+  const command = `python ${example.stem}.py`;
+  const commandBox = node("div", null, "example-command");
+  const code = node("code", command);
+  const copy = node("button", "复制命令");
+  copy.type = "button";
+  copy.setAttribute("aria-label", `复制命令 ${command}`);
+  const feedback = node("span", null, "example-feedback small");
+  feedback.setAttribute("role", "status");
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(command);
+      feedback.textContent = "已复制命令";
+    } catch {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      feedback.textContent = "已选中命令，可手动复制";
+    }
+  });
+  commandBox.append(code, copy);
+
+  const plot = node("details", null, "example-plot");
+  const plotCommands = node("pre");
+  plotCommands.tabIndex = 0;
+  plotCommands.append(node("code", `python -m pip install matplotlib\n${command} --plot`));
+  plot.append(node("summary", "生成实验图（可选）"),
+    node("p", `已有 matplotlib 可直接运行第二行，输出 ${example.stem}.png。`, "small"),
+    plotCommands);
+
+  section.append(node("h4", "Python 动手示例"), node("p", example.dataNote, "small muted"),
+    downloads, node("p", "把两个文件放到同一个文件夹，在该文件夹打开终端。基础运行只需 Python 3。", "small"),
+    commandBox, feedback, steps, node("p", example.check, "example-check small"), plot,
+    renderExamplePreview(example.stem));
+  return section;
+}
+
 function taskCard(task) {
   const card = node("article", null, "task-card");
   const header = node("div", null, "task-header");
@@ -196,6 +278,7 @@ function taskCard(task) {
     renderProgress();
   });
   card.append(header, node("p", task.work), details);
+  if (task.example) card.append(renderExample(task.example));
   return card;
 }
 
@@ -217,6 +300,10 @@ function renderProgress() {
 
 function renderTasks() {
   $("task-week").value = week;
+  const hasExampleBanner = week === "02";
+  $("weekly-heading").dataset.practical = hasExampleBanner;
+  $("weekly-example-intro").hidden = !hasExampleBanner;
+  $("weekly-mascot").hidden = !hasExampleBanner;
   $("bulletin-hero").hidden = week !== bulletin;
   $("bulletin-background").hidden = week !== bulletin;
   $("weekly-heading").hidden = week === bulletin;

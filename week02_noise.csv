@@ -1,0 +1,9 @@
+sample,experiment,gamma_set,phase_flip_set,n0,n1
+sweep-0,one_z,0.00,0.10,0,1024
+sweep-0,plus_x,0.00,0.10,918,106
+sweep-1,one_z,0.15,0.10,151,873
+sweep-1,plus_x,0.15,0.10,891,133
+sweep-2,one_z,0.30,0.10,304,720
+sweep-2,plus_x,0.30,0.10,833,191
+blind,one_z,,,265,759
+blind,plus_x,,,828,196

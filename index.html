@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="天目启航量子计算科研训练的每周任务、实验验收和周报看板。">
   <title>天目启航 · 科研训练看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261213-progress">
-  <script defer src="plan.js?v=20261213-schedule"></script>
-  <script defer src="app.js?v=20261213-schedule"></script>
+  <link rel="stylesheet" href="styles.css?v=20261213-lab">
+  <script defer src="plan.js?v=20261213-lab"></script>
+  <script defer src="app.js?v=20261213-lab"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到主要内容</a>
@@ -42,9 +42,23 @@
           <p>开放边界 · J = 1 · 两比特复跑通过后扩到四比特</p>
         </div>
       </div>
-      <div class="page-heading" id="weekly-heading" hidden>
-        <p class="eyebrow" id="weekly-date"></p>
-        <h1 id="weekly-title"></h1>
+      <div class="page-heading weekly-heading" id="weekly-heading" hidden>
+        <div>
+          <p class="eyebrow" id="weekly-date"></p>
+          <h1 id="weekly-title"></h1>
+          <p class="weekly-intro" id="weekly-example-intro" hidden>用 Python 读测量计数，动手估计噪声、外推零噪声值。</p>
+        </div>
+        <div class="lab-mascot" id="weekly-mascot" aria-hidden="true" hidden>
+          <span class="mascot-orbit"></span>
+          <span class="mascot-orbit mascot-orbit-secondary"></span>
+          <span class="mascot-robot">
+            <span class="mascot-antenna"></span>
+            <span class="mascot-face"><span class="mascot-eyes"></span></span>
+            <span class="mascot-base"></span>
+          </span>
+          <span class="mascot-spark mascot-spark-left"></span>
+          <span class="mascot-spark mascot-spark-right"></span>
+        </div>
       </div>
       <div class="workspace">
         <div>
