@@ -199,6 +199,8 @@ textarea { width: 100%; padding: .55rem .65rem; resize: vertical; font-weight: 4
   .hero, .workspace, .review-grid { grid-template-columns: minmax(0, 1fr); }
   .hero { margin-top: 1rem; }
   .hero h1 { max-width: 16em; }
+  .weekly-heading[data-practical="true"] { grid-template-columns: minmax(0, 1fr) clamp(4.6rem, 20vw, 8rem); }
+  .lab-mascot { width: 100%; }
   .milestones { grid-template-columns: 1fr 1fr; }
   .plan-week { grid-template-columns: 3.5rem 1fr 1fr; }
   .plan-week a { grid-column: 2 / span 2; justify-self: start; }
@@ -209,8 +211,10 @@ textarea { width: 100%; padding: .55rem .65rem; resize: vertical; font-weight: 4
   nav { flex-wrap: wrap; }
   .hero { padding: 1rem; }
   .hero-art, .panel, .task-card { padding: .85rem; }
-  .section-head { align-items: end; }
-  .week-field select { font-size: .875rem; }
+  .weekly-heading[data-practical="true"] h1 { font-size: clamp(1.45rem, 7.8vw, 2rem); }
+  .section-head { align-items: end; flex-wrap: wrap; }
+  .week-field { min-width: 0; max-width: 100%; }
+  .week-field select { width: 100%; min-width: 0; font-size: .875rem; }
   .task-title { flex-basis: 68%; }
   dl { grid-template-columns: 1fr; gap: .2rem; }
   dd + dt { margin-top: .35rem; }
