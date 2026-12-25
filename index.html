@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="天目启航量子计算科研训练的每周任务、实验验收和周报看板。">
   <title>天目启航 · 科研训练看板</title>
-  <link rel="stylesheet" href="styles.css?v=freshman-v1">
-  <script defer src="plan.js?v=freshman-v1"></script>
-  <script defer src="app.js?v=freshman-v1"></script>
+  <link rel="stylesheet" href="styles.css?v=20261225-research-mobile">
+  <script defer src="plan.js?v=20261225-research"></script>
+  <script defer src="app.js?v=20261225-research"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到主要内容</a>
@@ -46,7 +46,7 @@
         <div>
           <p class="eyebrow" id="weekly-date"></p>
           <h1 id="weekly-title"></h1>
-          <p class="weekly-intro" id="weekly-example-intro" hidden>先读懂一行计数，再运行示例。</p>
+          <p class="weekly-intro" id="weekly-example-intro" hidden>用 Python 读测量计数，动手估计噪声、外推零噪声值。</p>
         </div>
         <div class="lab-mascot" id="weekly-mascot" aria-hidden="true" hidden>
           <span class="mascot-orbit"></span>
@@ -111,13 +111,13 @@
       <div class="review-grid" id="public-grid"></div>
     </section>
     <section id="plan" hidden>
-      <div class="page-heading"><p class="eyebrow">六个月科研训练</p><h1>24 周训练路线</h1><p>面向本科一年级。每周建议投入 2–3 小时，每组完成一个小实验。第 9 周和第 19 周留给补做与复跑。</p><p>可以用 AI 读代码、排查报错、写测试和解释论文。交付时附上实际运行命令、产物和人工核对记录。</p></div>
+      <div class="page-heading"><p class="eyebrow">六个月科研训练</p><h1>24 周训练路线</h1><p>从第 2 周起，边做课题边学 Python。每周建议投入 6–8 小时，优先做出一份能复跑的实验结果。</p><p>可以用 AI 读代码、排查报错、写测试和解释论文。交付时附上实际运行命令、产物和人工核对记录。</p></div>
       <div class="milestones" aria-label="阶段验收">
-        <div><span>第 4 周</span><strong>用 Python 核对结果</strong></div><div><span>第 8 周</span><strong>单比特测量</strong></div>
-        <div><span>第 16 周</span><strong>参数盲测与门折叠</strong></div><div><span>第 24 周</span><strong>复现、交接与答辩</strong></div>
+        <div><span>第 4 周</span><strong>两比特独立对照</strong></div><div><span>第 8 周</span><strong>四比特联合盲测</strong></div>
+        <div><span>第 16 周</span><strong>正式对照与证据包</strong></div><div><span>第 24 周</span><strong>复现、交接与答辩</strong></div>
       </div>
       <div class="panel plan-panel" id="plan-list"></div>
-      <p class="plan-footer">结题后，可从噪声变化下的模型稳定性等问题中选择一个方向继续做大创；挑战杯可用共同的两比特线路展示从噪声估计到观测量修正的完整过程。</p>
+      <p class="plan-footer">结题后，可从噪声变化下的模型稳定性等问题中选择一个方向继续做大创；挑战杯可用共同的四比特线路展示从噪声估计到观测量修正的完整过程。</p>
     </section>
     <section id="review" hidden>
       <div class="page-heading"><p class="eyebrow">周报与复跑证据</p><h1>导师汇总</h1><p>导入组长发来的周报文件，按周查看两个方向的完成项、实验产物和卡点。每组每周保留最新一份。</p></div>
