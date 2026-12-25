@@ -144,9 +144,9 @@ function tasksFor(key) {
     })),
     {
       id: "handoff", track: "common", title: "记录产物与下周计划",
-      work: "保存脚本或 Notebook、运行结果及依赖版本。写 50–150 字说明本周结果和问题，列出下周计划。",
-      deliver: "代码、原始输出或截图、实验记录和周报。",
-      accept: "一位同学能按记录的命令找到产物并复跑。",
+      work: "和同伴核对本周结果。组长在周日提交三句话，写明做了什么、得到了什么结果、还有什么问题。",
+      deliver: "一份小组周报，附算式、截图或代码中的一项。",
+      accept: "一位同学能按记录复算或复跑。有困难时写清卡在哪一步。",
       help: "运行受阻时记下环境、命令和完整报错的位置。",
     },
   ];
@@ -248,6 +248,34 @@ function renderExample(example) {
   return section;
 }
 
+function countPractice(track) {
+  const [n0, n1] = track === "noise" ? [151, 873] : [972, 52];
+  const details = node("details", null, "example-preview");
+  const answer = node("input");
+  answer.type = "text";
+  answer.inputMode = "decimal";
+  answer.placeholder = "保留两位小数";
+  const label = node("label", "结果 0 占百分之多少？ ");
+  label.append(answer, " %");
+  const check = node("button", "核对", "secondary");
+  check.type = "button";
+  const feedback = node("p", null, "small");
+  feedback.setAttribute("role", "status");
+  check.addEventListener("click", () => {
+    const value = answer.value.trim().replace(/[%％]$/, "");
+    const expected = 100 * n0 / (n0 + n1);
+    if (!value || !Number.isFinite(Number(value))) {
+      feedback.textContent = "请填入百分数，例如 25 表示 25%。";
+    } else if (Math.abs(Number(value) - expected) < 0.005) {
+      feedback.textContent = "算对了。下周可以用 Python 再算一次。";
+    } else {
+      feedback.textContent = "先把两次计数相加，再用结果 0 的次数除以总次数，最后乘 100。";
+    }
+  });
+  details.append(node("summary", "在线练习"), node("p", "结果 0 有 " + n0 + " 次，结果 1 有 " + n1 + " 次。"), label, check, feedback);
+  return details;
+}
+
 function taskCard(task) {
   const card = node("article", null, "task-card");
   const header = node("div", null, "task-header");
@@ -278,6 +306,7 @@ function taskCard(task) {
     renderProgress();
   });
   card.append(header, node("p", task.work), details);
+  if (week === "03" && task.track !== "common") card.append(countPractice(task.track));
   if (task.example) card.append(renderExample(task.example));
   return card;
 }
