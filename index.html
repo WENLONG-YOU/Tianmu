@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="天目启航量子计算科研训练的每周任务、实验验收和周报看板。">
   <title>天目启航 · 科研训练看板</title>
-  <link rel="stylesheet" href="styles.css?v=20261225-research2-mobile">
+  <link rel="stylesheet" href="styles.css?v=calculator-1">
   <script defer src="plan.js?v=20261225-research2"></script>
   <script defer src="app.js?v=20261225-research2"></script>
 </head>
@@ -60,11 +60,22 @@
           <span class="mascot-spark mascot-spark-right"></span>
         </div>
       </div>
-      <details class="panel info-panel" style="margin-bottom: 1rem">
+      <details class="panel info-panel calculator" open>
         <summary>用一台算不准的计算器理解量子误差缓解</summary>
-        <p>假设计算器把 √4 算成 2.05，把 √9 算成 3.04。我们知道正确答案是 2 和 3，能用这些例子教它算得更准吗？</p>
-        <p><strong>噪声建模组</strong>反复测量，找出误差随输入变化的规律。<strong>误差缓解组</strong>用已知答案训练修正算法，再用没见过的数检验效果。</p>
-        <p>试试 √5 和 √5488541。前者在练习范围内，后者远超这个范围。修正后，两道题都更准了吗？</p>
+        <div class="calculator-layout">
+          <div>
+            <p>假设计算器把 √4 算成 2.05，把 √9 算成 3.04。我们知道正确答案是 2 和 3，能用这些例子教它算得更准吗？</p>
+            <p><strong>噪声建模组</strong>反复测量，找出误差随输入变化的规律。<strong>误差缓解组</strong>用已知答案训练修正算法，再用没见过的数检验效果。</p>
+            <p>试试 √5 和 √5488541。前者在练习范围内，后者远超这个范围。修正后，两道题都更准了吗？</p>
+          </div>
+          <figure class="calculator-flow" aria-label="输入 4 和 9，电脑开方后输出 2.05 和 3.04">
+            <div>输入<strong>4<br>9</strong></div>
+            <span aria-hidden="true">→</span>
+            <div class="calculator-screen">电脑开方<strong>√x</strong></div>
+            <span aria-hidden="true">→</span>
+            <div>输出<strong>2.05<br>3.04</strong></div>
+          </figure>
+        </div>
       </details>
       <div class="workspace">
         <div>
